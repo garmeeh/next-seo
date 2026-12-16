@@ -91,10 +91,29 @@ describe("stringify", () => {
 
       const result = stringify(data);
 
-      // Case-insensitive regex converts all to lowercase
-      expect(result).toContain("\\u003C/script>");
+      expect(result).toContain("\\u003C/SCRIPT>");
       expect(result).not.toContain("</SCRIPT>");
       expect(result).not.toContain("</script>");
+      expect(JSON.parse(result).description).toBe(data.description);
+    });
+
+    it("escapes script end-tag variants without escaping similarly named text", () => {
+      const descriptions = [
+        "Product </script > suffix",
+        "Product </script/ suffix",
+        "Product </ScRiPt > suffix",
+        "Product </scriptx> suffix",
+      ];
+
+      const result = stringify({ descriptions });
+      expect(result).toContain("Product \\u003C/script > suffix");
+      expect(result).toContain("Product \\u003C/script/ suffix");
+      expect(result).toContain("Product \\u003C/ScRiPt > suffix");
+      expect(result).toContain("</scriptx>");
+      expect(result).not.toMatch(/<\/script(?=[ />])/i);
+
+      const parsed = JSON.parse(result);
+      expect(parsed.descriptions).toEqual(descriptions);
     });
 
     it("escapes HTML comments", () => {
