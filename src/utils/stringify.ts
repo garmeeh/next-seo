@@ -5,9 +5,7 @@
 
 type JsonValueScalar = string | boolean | number;
 type JsonValue =
-  | JsonValueScalar
-  | Array<JsonValue>
-  | { [key: string]: JsonValue };
+  JsonValueScalar | Array<JsonValue> | { [key: string]: JsonValue };
 type JsonReplacer = (_: string, value: JsonValue) => JsonValue | undefined;
 
 /**
@@ -49,11 +47,12 @@ function isNever(_: never): void {}
  *
  * Per W3C specifications and security best practices, we need to escape sequences
  * that could break out of the script tag:
- * - </script> sequences (case-insensitive)
+ * - </script end-tag candidates followed by a space, /, or > (case-insensitive)
  * - <!-- and --> sequences (HTML comments)
  *
- * We do NOT escape standard HTML entities like &, <, >, ", ' as they are valid
- * within script tag content and escaping them breaks URLs with query parameters.
+ * Other uses of < and standard HTML entities like &, >, ", and ' are preserved.
+ * Escaping is limited to script end-tag candidates so URLs and ordinary markup
+ * remain unchanged.
  *
  * The escaping is done on the final JSON string to ensure the JSON remains valid
  * and parseable while being safe for HTML embedding.
@@ -70,7 +69,7 @@ export const stringify = (data: unknown) => {
   // Use Unicode escape sequences to break up dangerous patterns
   // This prevents the HTML parser from recognizing them while keeping valid JSON
   return jsonString
-    .replace(/<\/script>/gi, "\\u003C/script>") // Unicode escape for <
+    .replace(/<(?=\/script[ />])/gi, "\\u003C") // Unicode escape for <
     .replace(/<!--/g, "\\u003C!--") // Unicode escape for <
     .replace(/-->/g, "--\\u003E"); // Unicode escape for >
 };
